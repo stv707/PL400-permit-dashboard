@@ -23,12 +23,12 @@ export type Permit = {
 };
 
 export const statusLabels: Record<number, string> = {
-  1: "Active",
+  1: "New Request",
   2: "Inactive",
   330650001: "Pending",
-  330650002: "In Progress",
+  330650002: "Passed",
   330650003: "Failed",
-  330650004: "Completed",
+  330650004: "Canceled",
 };
 
 export function normalizeInspection(row: Record<string, unknown>): Inspection {
