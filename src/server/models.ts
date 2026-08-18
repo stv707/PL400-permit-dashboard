@@ -17,16 +17,18 @@ export type Permit = {
   newSize: number | null;
   permitType: string | null;
   buildSite: string | null;
+  status: number | null;
+  statusLabel: string;
   inspections: Inspection[];
 };
 
 export const statusLabels: Record<number, string> = {
-  1: "Active",
+  1: "New Request",
   2: "Inactive",
   330650001: "Pending",
-  330650002: "In Progress",
+  330650002: "Passed",
   330650003: "Failed",
-  330650004: "Completed",
+  330650004: "Canceled",
 };
 
 export function normalizeInspection(row: Record<string, unknown>): Inspection {
@@ -51,6 +53,7 @@ export function normalizePermit(row: Record<string, unknown>): Permit {
     : [];
   const type = row.contoso_PermitType as Record<string, unknown> | undefined;
   const site = row.contoso_BuildSite as Record<string, unknown> | undefined;
+  const status = typeof row.statuscode === "number" ? row.statuscode : null;
   return {
     id: String(row.contoso_permitid ?? ""),
     name: String(row.contoso_name ?? "Unnamed permit"),
@@ -58,6 +61,17 @@ export function normalizePermit(row: Record<string, unknown>): Permit {
     newSize: typeof row.contoso_newsize === "number" ? row.contoso_newsize : null,
     permitType: typeof type?.contoso_name === "string" ? type.contoso_name : null,
     buildSite: typeof site?.contoso_street1 === "string" ? site.contoso_street1 : null,
+    status,
+    statusLabel: status === null ? "Unknown" : permitStatusLabels[status] ?? `Status ${status}`,
     inspections,
   };
 }
+
+export const permitStatusLabels: Record<number, string> = {
+  1: "Active",
+  2: "Inactive",
+  330650001: "Locked",
+  330650002: "Completed",
+  330650003: "Canceled",
+  330650004: "Expired",
+};

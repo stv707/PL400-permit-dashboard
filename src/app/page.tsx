@@ -1,52 +1,45 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { InspectionScheduleChart, InspectionStatusChart, PermitTypeChart } from "./components/PermitCharts";
 
-type Inspection = { id: string; name: string; status: number | null; statusLabel: string; scheduledDate: string | null; comments: string | null; permitId: string | null; permitName: string | null; permitStartDate: string | null };
-type Permit = { id: string; name: string; startDate: string | null; newSize: number | null; permitType: string | null; buildSite: string | null };
+type Inspection = { id: string; name: string; statusLabel: string; scheduledDate: string | null; comments: string | null; permitName: string | null };
+type Permit = { id: string; name: string; permitType: string | null; statusLabel: string; buildSite: string | null; startDate: string | null };
 
-const fmtDate = (value: string | null) => value ? new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(new Date(value)) : "—";
-const badgeClass = (status: string) => status.toLowerCase().replaceAll(" ", "-");
+const monthLabel = (value: string) => new Intl.DateTimeFormat("en-US", { month: "short" }).format(new Date(`${value}-01T00:00:00`));
 
-export default function Home() {
+export default function LandingPage() {
   const [inspections, setInspections] = useState<Inspection[]>([]);
   const [permits, setPermits] = useState<Permit[]>([]);
-  const [status, setStatus] = useState("All");
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [refreshed, setRefreshed] = useState<Date | null>(null);
 
-  async function load() {
-    setLoading(true); setError(null);
-    try {
-      const [inspectionResponse, permitResponse] = await Promise.all([fetch("/api/inspections"), fetch("/api/permits")]);
-      const inspectionData = await inspectionResponse.json();
-      const permitData = await permitResponse.json();
-      if (!inspectionResponse.ok) throw new Error(inspectionData.error ?? "Inspection request failed");
-      if (!permitResponse.ok) throw new Error(permitData.error ?? "Permit request failed");
-      setInspections(inspectionData.value); setPermits(permitData.value); setRefreshed(new Date());
-    } catch (caught) { setError(caught instanceof Error ? caught.message : "Unable to load dashboard"); }
-    finally { setLoading(false); }
-  }
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    Promise.all([fetch("/api/inspections"), fetch("/api/permits")])
+      .then(async ([inspectionResponse, permitResponse]) => {
+        const inspectionData = await inspectionResponse.json();
+        const permitData = await permitResponse.json();
+        if (!inspectionResponse.ok || !permitResponse.ok) throw new Error(inspectionData.error ?? permitData.error ?? "Unable to load analytics");
+        setInspections(inspectionData.value); setPermits(permitData.value);
+      })
+      .catch((caught) => setError(caught instanceof Error ? caught.message : "Unable to load analytics"));
+  }, []);
 
-  const filtered = useMemo(() => status === "All" ? inspections : inspections.filter((item) => item.statusLabel === status), [inspections, status]);
-  const counts = useMemo(() => ({
-    total: inspections.length,
-    pending: inspections.filter((item) => item.statusLabel === "Pending").length,
-    failed: inspections.filter((item) => item.statusLabel === "Failed").length,
-    scheduled: inspections.filter((item) => item.scheduledDate).length,
-  }), [inspections]);
+  const statusPoints = useMemo(() => Object.entries(inspections.reduce<Record<string, number>>((result, item) => { result[item.statusLabel] = (result[item.statusLabel] ?? 0) + 1; return result; }, {})).map(([label, value]) => ({ label, value })), [inspections]);
+  const typePoints = useMemo(() => Object.entries(permits.reduce<Record<string, number>>((result, item) => { const label = item.permitType ?? "Unclassified"; result[label] = (result[label] ?? 0) + 1; return result; }, {})).map(([label, value]) => ({ label, value })), [permits]);
+  const schedulePoints = useMemo(() => {
+    const grouped = inspections.reduce<Record<string, number>>((result, item) => { if (item.scheduledDate) { const key = item.scheduledDate.slice(0, 7); result[key] = (result[key] ?? 0) + 1; } return result; }, {});
+    return Object.entries(grouped).sort(([left], [right]) => left.localeCompare(right)).map(([label, value]) => ({ label: monthLabel(label), value }));
+  }, [inspections]);
+  const pending = inspections.filter((item) => item.statusLabel === "Pending").length;
+  const failed = inspections.filter((item) => item.statusLabel === "Failed").length;
+  const activePermits = permits.filter((item) => item.statusLabel === "Active").length;
 
-  return <main className="dashboard-shell">
-    <header className="topbar"><div><p className="eyebrow">PL-400 · DEVELOPER DEMO</p><h1>Permit Operations</h1><p className="subtle">A live Next.js view over Dataverse in <strong>PL400 Development</strong>.</p></div><button className="refresh" onClick={() => void load()} disabled={loading}>{loading ? "Refreshing…" : "Refresh data"}</button></header>
-    {error && <section className="alert"><strong>Dataverse request failed.</strong> {error}<button onClick={() => void load()}>Retry</button></section>}
-    <section className="stat-grid"><Stat label="Total inspections" value={counts.total} tone="blue"/><Stat label="Pending" value={counts.pending} tone="amber"/><Stat label="Failed" value={counts.failed} tone="red"/><Stat label="With schedule" value={counts.scheduled} tone="green"/></section>
-    <section className="content-grid"><div className="panel wide"><div className="panel-heading"><div><p className="eyebrow">LIVE ODATA QUERY</p><h2>Inspection queue</h2></div><select value={status} onChange={(event) => setStatus(event.target.value)}><option>All</option><option>Pending</option><option>Failed</option><option>Completed</option><option>In Progress</option></select></div><div className="table-wrap"><table><thead><tr><th>Inspection</th><th>Status</th><th>Scheduled</th><th>Permit</th><th>Comments</th></tr></thead><tbody>{filtered.map((item) => <tr key={item.id}><td><strong>{item.name}</strong><small>{item.id.slice(0, 8)}…</small></td><td><span className={`badge ${badgeClass(item.statusLabel)}`}>{item.statusLabel}</span></td><td>{fmtDate(item.scheduledDate)}</td><td>{item.permitId ? <Link className="table-link" href={`/permits/${item.permitId}`}>{item.permitName ?? "Open permit"}</Link> : "—"}</td><td className="comments">{item.comments || "No comments"}</td></tr>)}</tbody></table>{!loading && filtered.length === 0 && <div className="empty">No inspections match this filter.</div>}</div></div>
-    <div className="panel"><div className="panel-heading"><div><p className="eyebrow">DATAVERSE TABLE</p><h2>Permits</h2></div><span className="count">{permits.length}</span></div><div className="permit-list">{permits.map((permit) => <Link className="permit-card" href={`/permits/${permit.id}`} key={permit.id}><div className="permit-icon">⌂</div><div><strong>{permit.name}</strong><p>{permit.permitType ?? "Permit type unavailable"}</p><small>{permit.buildSite ?? "Build site unavailable"} · Starts {fmtDate(permit.startDate)}</small></div><span className="arrow">→</span></Link>)}</div></div></section>
-    <footer className="footer"><span>Server-side Dataverse Web API · OData $select · $expand · $orderby</span><span>{refreshed ? `Last refreshed ${refreshed.toLocaleTimeString()}` : "Not refreshed"}</span></footer>
+  return <main className="dashboard-shell landing-page">
+    <header className="landing-hero"><div><p className="eyebrow">PL-400 · PERMIT OPERATIONS</p><h1>Permit intelligence, at a glance.</h1><p className="hero-copy">A live operational view of permits, sites, and inspection workload from your Dataverse environment.</p></div><div className="hero-actions"><Link className="primary-action" href="/permits">Open Permit Dashboard <span>→</span></Link><Link className="secondary-action" href="/inspector">Inspector workspace</Link></div></header>
+    {error && <section className="alert"><strong>Dataverse request failed.</strong> {error}</section>}
+    <section className="stat-grid landing-stats"><div className="stat-card"><div className="stat-dot blue"/><p>Total permits</p><strong>{permits.length}</strong><small>live Dataverse records</small></div><div className="stat-card"><div className="stat-dot green"/><p>Active permits</p><strong>{activePermits}</strong><small>currently in progress</small></div><div className="stat-card"><div className="stat-dot amber"/><p>Pending inspections</p><strong>{pending}</strong><small>need inspector attention</small></div><div className="stat-card"><div className="stat-dot red"/><p>Failed inspections</p><strong>{failed}</strong><small>need follow-up</small></div></section>
+    <section className="chart-grid"><div className="panel chart-panel"><div className="panel-heading"><div><p className="eyebrow">WORKLOAD MIX</p><h2>Inspection status</h2></div></div><div className="chart-body doughnut-body">{statusPoints.length ? <InspectionStatusChart points={statusPoints}/> : <div className="empty">Waiting for inspection data…</div>}</div></div><div className="panel chart-panel"><div className="panel-heading"><div><p className="eyebrow">PORTFOLIO</p><h2>Permits by type</h2></div></div><div className="chart-body">{typePoints.length ? <PermitTypeChart points={typePoints}/> : <div className="empty">Waiting for permit data…</div>}</div></div><div className="panel chart-panel chart-wide"><div className="panel-heading"><div><p className="eyebrow">SCHEDULE</p><h2>Inspection demand by month</h2></div></div><div className="chart-body schedule-body">{schedulePoints.length ? <InspectionScheduleChart points={schedulePoints}/> : <div className="empty">No scheduled inspections found.</div>}</div></div></section>
+    <section className="landing-nav"><Link className="nav-card" href="/permits"><span className="nav-icon">⌂</span><span><strong>Permit Dashboard</strong><small>Review permit records, sites, types, and related inspections.</small></span><b>→</b></Link><Link className="nav-card inspector-nav" href="/inspector"><span className="nav-icon">✓</span><span><strong>Inspector Workspace</strong><small>Work through pending inspections and record results or comments.</small></span><b>→</b></Link></section>
   </main>;
 }
-
-function Stat({ label, value, tone }: { label: string; value: number; tone: string }) { return <div className="stat-card"><div className={`stat-dot ${tone}`}/><p>{label}</p><strong>{value}</strong><small>from live Dataverse data</small></div>; }
