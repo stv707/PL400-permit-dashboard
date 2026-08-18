@@ -16,6 +16,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     await dataversePatch(`contoso_inspections(${id})`, update);
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error("Inspection update error", error instanceof Error ? error.message : "unknown");
     const status = typeof (error as { status?: unknown })?.status === "number" ? (error as { status: number }).status : 500;
     return NextResponse.json({ error: status === 404 ? "Inspection not found" : "Unable to update inspection" }, { status });
   }

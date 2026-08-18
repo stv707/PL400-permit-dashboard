@@ -69,6 +69,7 @@ async function dataverseRequest<T>(method: string, path: string, body?: Datavers
     Object.assign(error, { status: response.status, detail, retryAfter: response.headers.get("Retry-After") });
     throw error;
   }
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 
