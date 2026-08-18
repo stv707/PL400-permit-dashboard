@@ -18,10 +18,10 @@ ChartJS.register(ArcElement, BarElement, CategoryScale, Filler, Legend, LineElem
 
 type ChartPoint = { label: string; value: number };
 
-const colors = ["#2864dc", "#25a36f", "#e9a321", "#dc514b", "#805ad5", "#0f9aa8"];
+const statusColors: Record<string, string> = { Failed: "#dc514b", Passed: "#25a36f", Pending: "#e9a321", Canceled: "#805ad5", "New Request": "#2864dc" };
 
 export function InspectionStatusChart({ points }: { points: ChartPoint[] }) {
-  return <Doughnut data={{ labels: points.map((point) => point.label), datasets: [{ data: points.map((point) => point.value), backgroundColor: colors, borderColor: "#ffffff", borderWidth: 4 }] }} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { usePointStyle: true, padding: 18 } } } }} />;
+  return <Doughnut data={{ labels: points.map((point) => point.label), datasets: [{ data: points.map((point) => point.value), backgroundColor: points.map((point) => statusColors[point.label] ?? "#98a2b3"), borderColor: "#ffffff", borderWidth: 4 }] }} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { usePointStyle: true, padding: 18 } } } }} />;
 }
 
 export function PermitTypeChart({ points }: { points: ChartPoint[] }) {
