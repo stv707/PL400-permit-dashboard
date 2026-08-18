@@ -42,14 +42,25 @@ async function getToken(): Promise<string> {
 }
 
 export async function dataverseGet<T extends DataverseRow | { value: DataverseRow[] }>(path: string): Promise<T> {
+  return dataverseRequest<T>("GET", path);
+}
+
+export async function dataversePatch(path: string, body: DataverseRow): Promise<void> {
+  await dataverseRequest("PATCH", path, body);
+}
+
+async function dataverseRequest<T>(method: string, path: string, body?: DataverseRow): Promise<T> {
   const token = await getToken();
   const response = await fetch(`${orgUrl}/api/data/v9.2/${path.replace(/^\//, "")}`, {
+    method,
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: "application/json",
+      "Content-Type": "application/json",
       "OData-Version": "4.0",
       "OData-MaxVersion": "4.0",
     },
+    body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",
   });
   if (!response.ok) {

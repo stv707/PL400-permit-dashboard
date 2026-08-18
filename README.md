@@ -1,6 +1,6 @@
 # PL-400 Permit Dashboard
 
-A read-only Next.js dashboard that displays Permit Management data from Microsoft Dataverse.
+A Next.js Permit Management experience that displays Dataverse analytics, provides a permit dashboard, and gives inspectors a focused workspace for updating inspection results and comments.
 
 This project is intended for PL-400 students to clone, configure against their own Dataverse environment, and use as a web-development demonstration.
 
@@ -12,8 +12,10 @@ This project is intended for PL-400 students to clone, configure against their o
 - Expanding related Permit Type, Build Site, and Permit records with OData.
 - Displaying live inspection status, scheduled dates, comments, and permit details.
 - Keeping Dataverse credentials on the server instead of exposing them in browser code.
+- Using Chart.js for status, permit-type, and inspection-schedule charts.
+- Updating an Inspection status, scheduled date, or comments from the Inspector workspace.
 
-The app is **read-only**. It does not create, update, or delete Dataverse records.
+The landing page and Permit Dashboard are read-focused. The Inspector workspace performs controlled updates to existing Inspection rows only; it does not create or delete Dataverse records.
 
 ## Prerequisites
 
@@ -24,7 +26,7 @@ Install the following before starting:
 - A Dataverse environment containing the Permit Management tables
 - Either:
   - Azure CLI authenticated to the correct tenant, or
-  - An Entra application with permission to read Dataverse data
+  - An Entra application with permission to read Dataverse data; update permission is also required for Inspector actions
 
 The app expects these Dataverse tables and columns:
 
@@ -157,13 +159,32 @@ Open:
 http://localhost:3000
 ```
 
-The dashboard should show:
+The landing page should show:
 
-- Inspection totals
-- Pending and failed inspection counts
-- Scheduled inspections
-- A filterable inspection queue
-- A list of permits
+- Permit and inspection KPI cards
+- Inspection status distribution
+- Permit counts by Permit Type
+- Scheduled inspection demand by month
+- Links to the Permit Dashboard and Inspector Workspace
+
+### Permit Dashboard (`/permits`)
+
+The Permit Dashboard shows a filterable inspection queue, permit list, Permit Type, Build Site, scheduled dates, and related permit detail pages.
+
+### Inspector Workspace (`/inspector`)
+
+The Inspector Workspace is based on the Inspector Canvas App. It provides:
+
+- A Pending, Failed, Passed, or All inspection queue.
+- Inspection detail with related Permit context.
+- Scheduled-date editing.
+- Inspection comments editing.
+- Submit inspection details.
+- Mark Passed.
+- Mark Failed.
+- Clear Comments.
+
+These actions update existing Dataverse Inspection rows through the server-side PATCH route.
 
 Select a permit to open its detail page and view related inspections.
 
@@ -176,6 +197,7 @@ The browser calls the local Next.js routes below. The routes call Dataverse from
 | `GET /api/permits` | Loads permits with Permit Type and Build Site data |
 | `GET /api/permits/[id]` | Loads one permit and related inspections |
 | `GET /api/inspections` | Loads inspections with related Permit data |
+| `PATCH /api/inspections/[id]` | Updates an existing Inspection status, date, or comments |
 
 If authentication or table access fails, the dashboard displays a retryable error message.
 
@@ -191,6 +213,7 @@ Check the following:
 4. The account or application can read Dataverse data.
 5. The required tables exist in the selected environment.
 6. The logical table and column names match the application.
+7. The application identity has Dataverse update permission if using Inspector actions.
 
 ### The dashboard is empty
 
@@ -237,11 +260,16 @@ npm run lint
 src/
 ├── app/
 │   ├── api/
-│   │   ├── inspections/route.ts
+│   │   ├── inspections/
+│   │   │   ├── route.ts
+│   │   │   └── [id]/route.ts
 │   │   └── permits/
 │   │       ├── route.ts
 │   │       └── [id]/route.ts
-│   ├── permits/[id]/page.tsx
+│   ├── components/PermitCharts.tsx
+│   ├── inspector/page.tsx
+│   ├── permits/page.tsx
+│   └── permits/[id]/page.tsx
 │   ├── globals.css
 │   ├── layout.tsx
 │   └── page.tsx
@@ -260,5 +288,7 @@ After running the dashboard successfully:
 4. Add a new read-only metric to the dashboard.
 5. Add a filter or summary based on your own data.
 6. Test the app with a different Dataverse environment.
+7. Add a new read-only chart or KPI.
+8. Review the Inspector PATCH route and explain its security implications.
 
-Keep the application read-only unless you have explicitly designed, secured, and tested a separate write operation.
+Keep future write operations narrowly scoped to existing records and test them in a Development environment first. The current Inspector Workspace only updates Inspection records.

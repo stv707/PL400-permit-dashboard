@@ -5,7 +5,7 @@ import { normalizePermit } from "../../../server/models";
 export async function GET() {
   try {
     const query = odata({
-      $select: "contoso_permitid,contoso_name,contoso_startdate,contoso_newsize,_contoso_permittype_value,_contoso_buildsite_value",
+      $select: "contoso_permitid,contoso_name,contoso_startdate,contoso_newsize,statuscode,_contoso_permittype_value,_contoso_buildsite_value",
       $expand: "contoso_PermitType($select=contoso_name),contoso_BuildSite($select=contoso_street1)",
       $orderby: "contoso_startdate desc",
       $top: "100",
