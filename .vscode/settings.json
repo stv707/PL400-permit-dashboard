@@ -1,0 +1,5 @@
+{
+  "terminal.integrated.env.windows": {
+    "PATH": "C:\\Users\\steve\\AppData\\Local\\hermes\\node;C:\\Users\\steve\\AppData\\Local\\hermes\\node\\bin;${env:PATH}"
+  }
+}
