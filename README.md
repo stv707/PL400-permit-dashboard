@@ -53,6 +53,84 @@ cd PL400-permit-dashboard
 npm install
 ```
 
+## Download and import the Permit Management sample data
+
+This repository includes a cleaned Configuration Migration package for the
+classroom Permit Management scenario:
+
+```text
+seed-data/PermitManagementData.zip
+```
+
+The package contains these related Dataverse tables and sample records:
+
+| Table | Records |
+|---|---:|
+| Contact | 6 |
+| Permit Type | 5 |
+| Build Site | 8 |
+| Permit | 12 |
+| Inspection | 20 |
+
+### Download the package
+
+If you cloned the repository, the file is already available at:
+
+```text
+seed-data/PermitManagementData.zip
+```
+
+Alternatively, download it from GitHub using the **Raw** or **Download raw
+file** option for [`seed-data/PermitManagementData.zip`](seed-data/PermitManagementData.zip).
+
+### Import the data
+
+Import the Permit Management solution into your own Development environment
+before importing the data package. The five tables and their lookup columns
+must already exist.
+
+1. Open the official Microsoft **Configuration Migration Tool**.
+2. Choose **Import data**.
+3. Select `seed-data/PermitManagementData.zip`.
+4. Sign in to your own Dataverse environment.
+5. Confirm the target environment carefully; do not use the instructor's
+   environment for student work.
+6. Start the import and wait for it to complete.
+
+The relationship chain is:
+
+```text
+Permit Type ─┐
+Build Site  ─┼──> Permit ───> Inspection
+Contact     ─┘
+```
+
+Do not import the tables manually in a different order. Configuration
+Migration uses the exported lookup metadata to preserve these relationships.
+
+### Verify the imported data
+
+After import, confirm these counts in the Permit Management model-driven app
+or through Dataverse:
+
+```text
+Permit Types: 5
+Build Sites: 8
+Contacts: 6
+Permits: 12
+Inspections: 20
+```
+
+Also verify that:
+
+- Every Permit has a Permit Type.
+- Every Permit has a Build Site.
+- Every Permit has a Contact.
+- Every Inspection has a Permit.
+
+The package contains fictional classroom data. Do not modify the package to
+add credentials, passwords, access tokens, or real personal data.
+
 ## Find your Dataverse URL
 
 Do not copy the instructor's Dataverse URL. Find the URL for your own environment.
